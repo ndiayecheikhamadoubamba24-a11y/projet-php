@@ -1,6 +1,6 @@
 # ⚙️ TechParts — Boutique de pièces informatiques en PHP
 
-Site e-commerce simple réalisé en PHP (sans framework) pour un projet Linux.
+Site e-commerce simple réalisé en PHP (sans framework) avec une base **MariaDB**, pour un projet Linux.
 
 ## Fonctionnalités
 
@@ -32,53 +32,57 @@ projet-php/
 ├── admin/               # Back-office (index.php, produit.php)
 ├── includes/            # db.php, functions.php, header.php, footer.php
 ├── assets/style.css
-├── sql/database.sql     # Script MySQL
-├── data/                # Base SQLite (créée automatiquement)
-└── config.php           # Configuration base de données
+├── sql/database.sql     # Script MariaDB (tables + données)
+└── config.php           # Connexion à MariaDB
 ```
 
-## Lancement rapide (SQLite, aucune base à installer)
+## Installation sur Linux (Debian / Ubuntu) avec MariaDB
 
-```bash
-sudo apt install php php-sqlite3
-cd projet-php
-php -S localhost:8000
-```
-
-Ouvrir http://localhost:8000 — la base `data/boutique.db` et les produits sont créés automatiquement.
-
-## Déploiement avec Apache + MySQL (LAMP sur Debian / Ubuntu)
-
-1. Installer les paquets :
+1. Installer Apache, PHP et MariaDB :
    ```bash
    sudo apt update
-   sudo apt install apache2 mariadb-server php libapache2-mod-php php-mysql php-sqlite3
+   sudo apt install apache2 mariadb-server php libapache2-mod-php php-mysql
    ```
-2. Copier le site dans le dossier web :
+2. Démarrer MariaDB :
+   ```bash
+   sudo systemctl enable --now mariadb
+   ```
+3. Copier le site dans le dossier web d'Apache :
    ```bash
    sudo cp -r projet-php /var/www/html/techparts
    sudo chown -R www-data:www-data /var/www/html/techparts
    ```
-3. Créer la base et l'utilisateur MySQL :
+4. Créer la base, l'utilisateur et les données :
    ```bash
-   sudo mysql < /var/www/html/techparts/sql/database.sql
+   sudo mariadb < /var/www/html/techparts/sql/database.sql
    ```
-4. Dans `config.php`, remplacer `'sqlite'` par `'mysql'` :
-   ```php
-   define('DB_DRIVER', getenv('DB_DRIVER') ?: 'mysql');
-   ```
-5. Activer les `.htaccess` (optionnel, protège `includes/`, `sql/`, `data/`) : mettre `AllowOverride All` pour `/var/www/` dans `/etc/apache2/apache2.conf`, puis :
+5. Redémarrer Apache :
    ```bash
    sudo systemctl restart apache2
    ```
 6. Ouvrir http://localhost/techparts
 
-Les tables et les données de démonstration sont insérées au premier chargement de la page.
+Les identifiants MariaDB utilisés par le site (`techparts` / `techparts`) sont dans `config.php`.
+Relancer l'étape 4 remet la base à zéro.
+
+> Pour tester sans Apache : `php -S localhost:8000` dans le dossier du projet, puis http://localhost:8000
+
+> Optionnel : pour que les `.htaccess` bloquent l'accès à `includes/` et `sql/`, mettre `AllowOverride All` pour `/var/www/` dans `/etc/apache2/apache2.conf`.
+
+## Base de données
+
+| Table              | Rôle                                     |
+|--------------------|------------------------------------------|
+| `categories`       | Catégories de pièces                     |
+| `produits`         | Pièces en vente (prix, stock, marque…)   |
+| `utilisateurs`     | Clients et administrateurs               |
+| `commandes`        | Commandes passées (adresse, total, statut) |
+| `commande_lignes`  | Produits contenus dans chaque commande   |
 
 ## Commandes Linux utiles
 
 ```bash
-sudo systemctl status apache2          # état du serveur web
-sudo tail -f /var/log/apache2/error.log # erreurs PHP / Apache
-sudo mysql techparts -e "SELECT * FROM commandes;"
+sudo systemctl status mariadb apache2             # état des services
+sudo tail -f /var/log/apache2/error.log           # erreurs PHP / Apache
+sudo mariadb techparts -e "SELECT * FROM commandes;"
 ```

@@ -1,2 +1,2 @@
 # Interdire l'accès direct aux dossiers internes
-RedirectMatch 403 ^/?(.*/)?(includes|sql|data)/
+RedirectMatch 403 ^/?(.*/)?(includes|sql)/
